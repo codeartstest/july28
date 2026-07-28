@@ -132,3 +132,34 @@ class TestDestinationServiceValidation:
         result = DestinationService.validate_category("InvalidCategory")
         assert result is not None
         assert "InvalidCategory" in result
+
+
+# ── BUG-001: clean_query helper ───────────────────────────────────────────────
+class TestCleanQuery:
+    def test_none_returns_none(self):
+        from app.dependencies import clean_query
+        assert clean_query(None) is None
+
+    def test_empty_string_returns_none(self):
+        from app.dependencies import clean_query
+        assert clean_query("") is None
+
+    def test_whitespace_returns_none(self):
+        from app.dependencies import clean_query
+        assert clean_query("   ") is None
+
+    def test_stripped_value_returned(self):
+        from app.dependencies import clean_query
+        assert clean_query("  Istanbul  ") == "Istanbul"
+
+    def test_normal_value_returned(self):
+        from app.dependencies import clean_query
+        assert clean_query("Istanbul") == "Istanbul"
+
+
+# ── M8: Name index on Destination model ───────────────────────────────────────
+class TestDestinationModelIndexes:
+    def test_name_index_exists(self):
+        table = Destination.__table__
+        index_names = [idx.name for idx in table.indexes]
+        assert "idx_destinations_name" in index_names

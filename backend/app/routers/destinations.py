@@ -3,7 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.dependencies import get_db_session
+from app.dependencies import clean_query, get_db_session
 from app.schemas.destination import (
     DestinationListResponse,
     DestinationResponse,
@@ -14,6 +14,8 @@ from app.services.destination_service import DestinationService
 
 router = APIRouter(prefix="/api/v1", tags=["destinations"])
 
+ALLOWED_SORT_VALUES = {"rating", "name"}
+
 
 @router.get("/destinations", response_model=DestinationListResponse)
 async def list_destinations(
@@ -22,9 +24,15 @@ async def list_destinations(
     city: str | None = Query(default=None, description="Filter by city name"),
     category: str | None = Query(default=None, description="Filter by category"),
     search: str | None = Query(default=None, description="Text search on destination name"),
-    sort: str | None = Query(default=None, description="Sort field: rating (descending)"),
+    sort: str | None = Query(default=None, description="Sort field: rating (descending) or name (ascending)"),
     db: AsyncSession = Depends(get_db_session),
 ) -> DestinationListResponse:
+    # BUG-001: Convert empty strings to None before validation
+    city = clean_query(city)
+    category = clean_query(category)
+    search = clean_query(search)
+    sort = clean_query(sort)
+
     service = DestinationService(db)
 
     if city is not None:
@@ -54,6 +62,19 @@ async def list_destinations(
                     )
                 ).model_dump(),
             )
+
+    # M3: Validate sort parameter against allowed values
+    if sort is not None and sort not in ALLOWED_SORT_VALUES:
+        raise HTTPException(
+            status_code=400,
+            detail=ErrorResponse(
+                error=ErrorDetail(
+                    code="INVALID_PARAMETER",
+                    message=f"Invalid sort value: '{sort}'. Must be one of: {', '.join(sorted(ALLOWED_SORT_VALUES))}",
+                    details=[FieldError(field="sort", message="Invalid sort value")],
+                )
+            ).model_dump(),
+        )
 
     return await service.list_destinations(
         page=page, limit=limit, city=city, category=category, search=search, sort=sort

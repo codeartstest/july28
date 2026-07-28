@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Float, String, Text, func
+from sqlalchemy import Float, Index, String, Text, func
 from sqlalchemy.dialects.sqlite import JSON
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -28,4 +28,8 @@ class Destination(Base):
     )
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        Index("idx_destinations_name", "name"),
     )

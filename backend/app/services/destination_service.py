@@ -39,6 +39,8 @@ class DestinationService:
 
         if sort == "rating":
             query = query.order_by(Destination.rating.desc())
+        elif sort == "name":
+            query = query.order_by(Destination.name.asc())
         else:
             query = query.order_by(Destination.created_at.desc())
 
