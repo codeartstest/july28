@@ -9,7 +9,7 @@ import EmptyState from '../components/common/EmptyState';
 import ErrorBoundary from '../components/common/ErrorBoundary';
 
 export default function DestinationListPage() {
-  const { filters, setCity, setCategory, setSearch, setSort, setPage } = useFilters();
+  const { filters, searchInput, setCity, setCategory, setSearch, setSort, setPage } = useFilters();
   const { destinations, total, page, limit, loading, error } = useDestinations(filters);
 
   const totalPages = Math.ceil(total / limit);
@@ -29,7 +29,7 @@ export default function DestinationListPage() {
 
         {/* Search */}
         <div className="mb-6">
-          <SearchBar value={filters.search} onChange={setSearch} />
+          <SearchBar value={searchInput} onChange={setSearch} />
         </div>
 
         {/* Filters */}

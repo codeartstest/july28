@@ -1,30 +1,10 @@
-// TypeScript interfaces matching backend Pydantic schemas
+// Re-import domain types (single source of truth: types/destination.ts)
+import type { DestinationSummary, DestinationDetail, FilterState } from '../types/destination';
 
-export interface DestinationSummary {
-  id: string;
-  name: string;
-  city: string;
-  category: string;
-  short_description: string;
-  rating: number;
-  images: string[];
-}
+// Re-export domain types for convenience
+export type { DestinationSummary, DestinationDetail, FilterState };
 
-export interface DestinationDetail {
-  id: string;
-  name: string;
-  city: string;
-  category: string;
-  description: string;
-  short_description: string;
-  rating: number;
-  images: string[];
-  latitude: number | null;
-  longitude: number | null;
-  created_at: string;
-  updated_at: string;
-}
-
+// API-specific types not in domain layer
 export interface DestinationListResponse {
   destinations: DestinationSummary[];
   total: number;

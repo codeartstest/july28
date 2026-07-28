@@ -62,4 +62,12 @@ describe('FilterPanel', () => {
     await user.selectOptions(screen.getByLabelText('Sort By'), 'rating');
     expect(onSortChange).toHaveBeenCalledWith('rating');
   });
+
+  it('sends sort=name for Name (A-Z) option', async () => {
+    const user = userEvent.setup();
+    const onSortChange = jest.fn();
+    render(<FilterPanel {...defaultProps} onSortChange={onSortChange} />);
+    await user.selectOptions(screen.getByLabelText('Sort By'), 'name');
+    expect(onSortChange).toHaveBeenCalledWith('name');
+  });
 });

@@ -16,20 +16,31 @@ export function useDestinationDetail(id: string): UseDestinationDetailReturn {
   useEffect(() => {
     if (!id) return;
 
+    const controller = new AbortController();
+
     const fetchData = async () => {
       setLoading(true);
       setError(null);
       try {
-        const data = await getDestinationDetail(id);
+        const data = await getDestinationDetail(id, controller.signal);
         setDestination(data);
       } catch (err) {
+        // Ignore aborted requests
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        if (controller.signal.aborted) return;
         setError(err instanceof Error ? err.message : 'Failed to fetch destination detail');
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchData();
+
+    return () => {
+      controller.abort();
+    };
   }, [id]);
 
   return { destination, loading, error };

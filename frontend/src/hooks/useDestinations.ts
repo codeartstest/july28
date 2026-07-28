@@ -29,25 +29,35 @@ export function useDestinations(params: UseDestinationsParams = {}): UseDestinat
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await getDestinations(params);
+      const response = await getDestinations(params, signal);
       setDestinations(response.destinations);
       setTotal(response.total);
       setPage(response.page);
       setLimit(response.limit);
     } catch (err) {
+      // Ignore aborted requests
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      if (signal?.aborted) return;
       setError(err instanceof Error ? err.message : 'Failed to fetch destinations');
     } finally {
-      setLoading(false);
+      // Only clear loading if not aborted
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   }, [params.page, params.limit, params.city, params.category, params.search, params.sort]);
 
   useEffect(() => {
-    fetchData();
+    const controller = new AbortController();
+    fetchData(controller.signal);
+    return () => {
+      controller.abort();
+    };
   }, [fetchData]);
 
-  return { destinations, total, page, limit, loading, error, refetch: fetchData };
+  return { destinations, total, page, limit, loading, error, refetch: () => fetchData() };
 }

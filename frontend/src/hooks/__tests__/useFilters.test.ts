@@ -43,13 +43,62 @@ describe('useFilters', () => {
     expect(result.current.filters.page).toBe(1);
   });
 
-  it('updates search and resets page to 1', () => {
+  it('updates search input immediately', () => {
     const { result } = renderHook(() => useFilters());
     act(() => {
       result.current.setSearch('Hagia');
     });
+    // searchInput updates immediately
+    expect(result.current.searchInput).toBe('Hagia');
+  });
+
+  it('debounces search filter update', () => {
+    jest.useFakeTimers();
+    const { result } = renderHook(() => useFilters());
+
+    act(() => {
+      result.current.setSearch('Hagia');
+    });
+
+    // searchInput is immediate
+    expect(result.current.searchInput).toBe('Hagia');
+    // filters.search is NOT updated yet (debounced)
+    expect(result.current.filters.search).toBe('');
+
+    // Advance past debounce
+    act(() => {
+      jest.advanceTimersByTime(300);
+    });
+
+    // Now filters.search should be updated
     expect(result.current.filters.search).toBe('Hagia');
     expect(result.current.filters.page).toBe(1);
+
+    jest.useRealTimers();
+  });
+
+  it('applies search clear immediately without debounce', () => {
+    jest.useFakeTimers();
+    const { result } = renderHook(() => useFilters());
+
+    // Set a search value first
+    act(() => {
+      result.current.setSearch('Hagia');
+    });
+    act(() => {
+      jest.advanceTimersByTime(300);
+    });
+    expect(result.current.filters.search).toBe('Hagia');
+
+    // Clear should be immediate
+    act(() => {
+      result.current.setSearch('');
+    });
+    expect(result.current.searchInput).toBe('');
+    expect(result.current.filters.search).toBe('');
+    expect(result.current.filters.page).toBe(1);
+
+    jest.useRealTimers();
   });
 
   it('updates sort and resets page to 1', () => {
@@ -74,6 +123,7 @@ describe('useFilters', () => {
   });
 
   it('resets all filters to default', () => {
+    jest.useFakeTimers();
     const { result } = renderHook(() => useFilters());
     act(() => {
       result.current.setCity('Istanbul');
@@ -81,6 +131,10 @@ describe('useFilters', () => {
       result.current.setSearch('Hagia');
       result.current.setSort('rating');
       result.current.setPage(3);
+    });
+    // Flush any pending debounce
+    act(() => {
+      jest.advanceTimersByTime(300);
     });
     act(() => {
       result.current.resetFilters();
@@ -92,5 +146,7 @@ describe('useFilters', () => {
       sort: '',
       page: 1,
     });
+    expect(result.current.searchInput).toBe('');
+    jest.useRealTimers();
   });
 });
